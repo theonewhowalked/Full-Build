@@ -7,11 +7,6 @@ from pathlib import Path
 def run_background_review():
     """Replay raw conversation under skills-only whitelist"""
     
-    # Load relay config
-    config_path = Path('src/injectables/relay-config.js')
-    with open(config_path) as f:
-        config = json.loads(f.read())
-    
     # Create session directory
     session_dir = Path('.sessions') / 'main'
     session_dir.mkdir(exist_ok=True)
