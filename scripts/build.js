@@ -5,8 +5,8 @@ const path = require('path');
 
 class Build {
   constructor() {
-    this.buildDir = Path.resolve();
-    this.outputDir = Path.join(this.buildDir, 'dist');
+    this.buildDir = path.resolve();
+    this.outputDir = path.join(this.buildDir, 'dist');
   }
 
   async build() {
@@ -14,7 +14,7 @@ class Build {
     fs.mkdirSync(this.outputDir, { recursive: true });
 
     // Copy injectables modules
-    const injectablesDir = Path.join(this.buildDir, 'src', 'injectables');
+    const injectablesDir = path.join(this.buildDir, 'src', 'injectables');
     const files = [
       'relay-config.js',
       'skills-auto-create.js',
@@ -22,8 +22,8 @@ class Build {
     ];
 
     for (const file of files) {
-      const srcPath = Path.join(injectablesDir, file);
-      const destPath = Path.join(this.outputDir, file);
+      const srcPath = path.join(injectablesDir, file);
+      const destPath = path.join(this.outputDir, file);
       fs.copyFileSync(srcPath, destPath);
     }
 
@@ -43,11 +43,11 @@ class Build {
         'skills-auto-create.js',
         'hosted-preview-upload.js'
       ],
-      config: require('./src/injectables/relay-config')
+      config: require('../src/injectables/relay-config')
     };
 
     fs.writeFileSync(
-      Path.join(this.outputDir, 'BUILD_MANIFEST.json'),
+      path.join(this.outputDir, 'BUILD_MANIFEST.json'),
       JSON.stringify(manifest, null, 2)
     );
   }

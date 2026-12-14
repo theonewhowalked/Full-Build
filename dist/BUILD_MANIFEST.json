@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "builtAt": "2026-12-14T05:38:17.846Z",
+  "files": [
+    "relay-config.js",
+    "skills-auto-create.js",
+    "hosted-preview-upload.js"
+  ],
+  "config": {
+    "host": "localhost",
+    "port": 3000,
+    "whitelistedSkills": [
+      "skills"
+    ],
+    "enableMemoryInjection": true,
+    "persistence": {
+      "backgroundReview": true,
+      "crossSession": true
+    }
+  }
+}
