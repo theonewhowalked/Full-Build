@@ -1,0 +1,6 @@
+{
+  "name": "_security_scan_skill",
+  "description": "No-op unless guard enabled",
+  "createdAt": "2026-12-14T05:18:06.182Z",
+  "autoCreated": true
+}
