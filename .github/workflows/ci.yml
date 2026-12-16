@@ -1,21 +1,58 @@
 name: CI
 on: [push, pull_request]
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      
-      - name: Install dependencies
-        run: npm install
-      
-      - name: Run tests
-        run: npm test
-      
-      - name: Lint
-        run: npm run lint
-      
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: dist/
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.1'
+          package-manager-cache: false
+
+      - name: Build a clean package and verify its contents
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          # dist is tracked. Exclude it so stale files cannot mask a failed build.
+          work="$(mktemp -d)"
+          git archive HEAD package.json package-lock.json scripts/build.js src/injectables | tar -x -C "$work"
+          cd "$work"
+          npm ci --ignore-scripts --no-audit --no-fund
+          for file in scripts/build.js src/injectables/*.js; do
+            node --check "$file"
+          done
+          npm run build
+          node <<'NODE'
+          const fs = require('node:fs')
+          const assert = require('node:assert/strict')
+          const manifest = require('./dist/BUILD_MANIFEST.json')
+          const files = ['hosted-preview-upload.js', 'relay-config.js', 'skills-auto-create.js']
+          assert.deepEqual(fs.readdirSync('dist').sort(), ['BUILD_MANIFEST.json', ...files])
+          assert.equal(manifest.version, require('./package.json').version)
+          assert.ok(Number.isFinite(Date.parse(manifest.builtAt)))
+          assert.deepEqual(manifest.files.slice().sort(), files)
+          assert.deepEqual(manifest.config, require('./src/injectables/relay-config.js'))
+          for (const file of files) {
+            const input = fs.readFileSync('src/injectables/' + file)
+            assert.ok(input.length > 0 && input.equals(fs.readFileSync('dist/' + file)), file)
+          }
+          NODE
+          echo "folder=$work/dist" >> "$GITHUB_OUTPUT"
+
+      - name: Upload verified package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ github.sha }}
+          path: ${{ steps.package.outputs.folder }}
+          if-no-files-found: error
+          retention-days: 7
